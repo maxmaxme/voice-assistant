@@ -23,6 +23,7 @@ import { getServerTimezone } from '../utils/time.ts';
 import { raceWithTimeout } from '../utils/withTimeout.ts';
 import { memoWithTtl } from '../utils/ttlMemo.ts';
 import { createLogger } from '../utils/logger.ts';
+import { searchWeb } from '../agent/webSearchTool.ts';
 
 const log = createLogger('unified');
 
@@ -110,6 +111,9 @@ function buildSpeakerContexts(deps: CommonDeps): (userId: number) => Promise<Spe
       enableWeather: deps.tools.weather.enabled,
       weatherUnits: deps.tools.weather.units,
       weatherDefaultLocation: deps.tools.weather.defaultLocation,
+      webSearch: deps.openai.webSearch
+        ? (query) => searchWeb(deps.llm, deps.openai.model, query)
+        : undefined,
     });
     return {
       listTools: async () => {

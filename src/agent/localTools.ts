@@ -33,6 +33,7 @@ import {
   executeCurrentTimeTool,
   GET_CURRENT_TIME_TOOL_NAME,
 } from './timeTool.ts';
+import { buildWebSearchTool, WEB_SEARCH_TOOL_NAME } from './webSearchTool.ts';
 
 export interface LocalToolDeps {
   profile?: ScopedProfile;
@@ -55,6 +56,9 @@ export interface LocalToolDeps {
   /** Weather config (units + default-location fallback) forwarded to the tool. */
   weatherUnits?: WeatherUnits;
   weatherDefaultLocation?: string;
+  /** Function-tool `web_search` for channels that can't use OpenAI's hosted
+   *  one (the Realtime voice path). Omit it where the hosted tool is wired. */
+  webSearch?: (query: string) => Promise<string>;
 }
 
 export interface LocalToolset {
@@ -85,6 +89,19 @@ function buildRegistry(deps: LocalToolDeps): Record<string, LocalTool> {
           units: deps.weatherUnits,
           defaultLocation: deps.weatherDefaultLocation,
         }),
+    };
+  }
+  if (deps.webSearch) {
+    const search = deps.webSearch;
+    registry[WEB_SEARCH_TOOL_NAME] = {
+      tool: buildWebSearchTool(),
+      execute: (args) => {
+        const query = typeof args.query === 'string' ? args.query.trim() : '';
+        if (!query) {
+          throw new Error('web_search: `query` is required');
+        }
+        return search(query);
+      },
     };
   }
   if (deps.profile && deps.enableMemory !== false) {
