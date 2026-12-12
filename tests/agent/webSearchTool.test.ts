@@ -14,10 +14,10 @@ describe('web_search local tool', () => {
   it('searchWeb runs one Responses call with the hosted web_search tool', async () => {
     const create = vi.fn(async () => ({ output_text: '1 EUR = 95 RUB' }));
     const llm = { responses: { create } } as unknown as Parameters<typeof searchWeb>[0];
-    expect(await searchWeb(llm, 'gpt-5-mini', 'EUR to RUB')).toBe('1 EUR = 95 RUB');
+    expect(await searchWeb(llm, 'gpt-5.4-mini', 'EUR to RUB')).toBe('1 EUR = 95 RUB');
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gpt-5-mini',
+        model: 'gpt-5.4-mini',
         input: 'EUR to RUB',
         tools: [{ type: 'web_search' }],
       }),

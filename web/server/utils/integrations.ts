@@ -82,7 +82,7 @@ export const INTEGRATIONS: IntegrationDef[] = [
         placeholder: 'https://api.openai.com/v1',
         help: 'Override only for an OpenAI-compatible endpoint (Azure, proxy, …).',
       },
-      { key: 'model', label: 'Model', type: 'text', placeholder: 'gpt-5-mini' },
+      { key: 'model', label: 'Model', type: 'text', placeholder: 'gpt-5.4-mini' },
       {
         key: 'reasoningEffort',
         label: 'Reasoning effort',

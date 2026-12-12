@@ -44,7 +44,7 @@ describe('resolveOpenAiConfig', () => {
     expect(resolveOpenAiConfig(store)).toEqual({
       apiKey: 'sk-x',
       baseUrl: undefined,
-      model: 'gpt-5-mini',
+      model: 'gpt-5.4-mini',
       reasoningEffort: 'low',
       webSearch: false,
       realtime: { model: 'gpt-realtime-2', voice: 'marin', reasoningEffort: 'low' },
