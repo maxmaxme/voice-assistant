@@ -10,7 +10,7 @@ interface Options {
 /** Logs every HTTP request as one record per request:
  *    on request start  → context.startedAt = now
  *    on response       → info  level: method url status duration
- *    on uncaught error → error level: method url message
+ *    on thrown error   → warn for 4xx (incl. 404), else error: method url message
  *  Pretty output groups the bindings into a chip; JSON output keeps them as
  *  fields for jq/Loki. */
 export const loggerPlugin = definePlugin<Options>((h3, { log }) => {
@@ -46,14 +46,14 @@ export const loggerPlugin = definePlugin<Options>((h3, { log }) => {
 
   h3.use(
     onError((error, event) => {
-      log.error(
-        {
-          method: event.req.method,
-          url: event.url.pathname,
-          err: error,
-        },
-        `${event.req.method} ${event.url.pathname} threw: ${error.message}`,
-      );
+      const method = event.req.method;
+      const url = event.url.pathname;
+      // h3 ≥ 2.1 sends unmatched routes (404) and thrown 4xx here, skipping onResponse.
+      if (error.status < 500) {
+        log.warn({ method, url, status: error.status }, `${method} ${url} → ${error.status}`);
+        return;
+      }
+      log.error({ method, url, err: error }, `${method} ${url} threw: ${error.message}`);
     }),
   );
 });
