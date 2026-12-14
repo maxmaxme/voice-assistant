@@ -1,4 +1,8 @@
-import type { IdentitiesAdapter, ScheduledActionsAdapter } from '../memory/types.ts';
+import type {
+  IdentitiesAdapter,
+  ScheduledActionKind,
+  ScheduledActionsAdapter,
+} from '../memory/types.ts';
 import { nextFireAt as computeNextFireAt, validateSchedule } from '../scheduling/cron.ts';
 import type { Schedule } from '../scheduling/types.ts';
 import { parseLocalWallClock, toLocalIso } from '../utils/time.ts';
@@ -15,10 +19,18 @@ export function buildScheduledActionTools(): OpenAiFunctionTool[] {
       parameters: {
         type: 'object',
         properties: {
+          kind: {
+            type: 'string',
+            enum: ['remind', 'act'],
+            description:
+              '"remind" = `goal` is the final message, sent to the user verbatim at fire time (no assistant runs). ' +
+              '"act" = `goal` is an instruction the assistant executes at fire time (device control, fresh data).',
+          },
           goal: {
             type: 'string',
             description:
-              'Natural-language description of what the assistant should do at fire time. Replayed verbatim — write it as a clear, self-contained instruction.',
+              'For "remind": the reminder message itself, in the user\'s language, ready to send as-is. ' +
+              'For "act": a clear, self-contained instruction for the assistant to carry out at fire time.',
           },
           schedule_kind: {
             type: 'string',
@@ -39,7 +51,7 @@ export function buildScheduledActionTools(): OpenAiFunctionTool[] {
               'If the current user has no Telegram linked (e.g. on the shared speaker), scheduling fails with an error listing valid recipients (id = name) — ask who to remind, then pass that id.',
           },
         },
-        required: ['goal', 'schedule_kind', 'schedule_expr'],
+        required: ['kind', 'goal', 'schedule_kind', 'schedule_expr'],
         additionalProperties: false,
       },
     },
@@ -70,6 +82,7 @@ export function buildScheduledActionTools(): OpenAiFunctionTool[] {
 
 export interface ScheduleActionResult {
   id: number;
+  kind: ScheduledActionKind;
   goal: string;
   schedule_kind: 'once' | 'cron';
   schedule_expr: string;
@@ -153,6 +166,12 @@ export function executeScheduledActionTool(
       if (!goal) {
         throw new Error('schedule_action: goal is required');
       }
+      const kind = args.kind;
+      if (kind !== 'remind' && kind !== 'act') {
+        throw new Error(
+          `schedule_action: unknown kind "${String(kind)}", expected "remind" or "act"`,
+        );
+      }
       // Reminders fire to a user over Telegram. The recipient is the explicit
       // `recipient` user id, or the current user by default — and must have a
       // Telegram chat to deliver to. The speaker (voice principal, no Telegram)
@@ -177,9 +196,11 @@ export function executeScheduledActionTool(
         nextFireAt,
         ownerUserId,
         createdByUserId: ctx.ownerUserId,
+        kind,
       });
       return {
         id: created.id,
+        kind: created.kind,
         goal: created.goal,
         schedule_kind: created.schedule.kind,
         schedule_expr: scheduleToExprString(created.schedule),

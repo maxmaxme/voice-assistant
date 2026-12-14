@@ -18,6 +18,7 @@ const toScheduledAction = (r: Row): ScheduledAction => ({
   lastFiredAt: r.lastFiredAt,
   createdAt: r.createdAt,
   ownerUserId: r.ownerUserId,
+  kind: r.kind,
 });
 
 const ownedOrCreatedBy = (userId: number) =>
@@ -45,6 +46,7 @@ export class SqliteScheduledActions implements ScheduledActionsAdapter {
         createdAt: now,
         ownerUserId: input.ownerUserId,
         createdByUserId: input.createdByUserId ?? null,
+        kind: input.kind ?? 'act',
       })
       .returning()
       .get();

@@ -53,14 +53,23 @@ function makeAdapter(initial: ScheduledAction[]): ScheduledActionsAdapter & {
 
 function makeGoalRunner(impl?: (goal: string) => Promise<void>): GoalRunner & {
   calls: string[];
+  reminders: string[];
 } {
   const calls: string[] = [];
+  const reminders: string[] = [];
   return {
     calls,
+    reminders,
     fire: async (goal: string): Promise<void> => {
       calls.push(goal);
       if (impl) {
         await impl(goal);
+      }
+    },
+    remind: async (text: string): Promise<void> => {
+      reminders.push(text);
+      if (impl) {
+        await impl(text);
       }
     },
   };
@@ -76,6 +85,7 @@ function onceRow(over: Partial<ScheduledAction> = {}): ScheduledAction {
     lastFiredAt: null,
     createdAt: 0,
     ownerUserId: 1,
+    kind: 'act',
     ...over,
   };
 }
@@ -90,6 +100,7 @@ function cronRow(over: Partial<ScheduledAction> = {}): ScheduledAction {
     lastFiredAt: null,
     createdAt: 0,
     ownerUserId: 1,
+    kind: 'act',
     ...over,
   };
 }
@@ -113,6 +124,44 @@ describe('Scheduler', () => {
     expect(goalRunner.calls).toEqual(['remind me water plants']);
     expect(adapter.rows[0].status).toBe('done');
     expect(adapter.rows[0].lastFiredAt).toBe(2000);
+  });
+
+  it('delivers a remind row verbatim, without running the goal agent', async () => {
+    const adapter = makeAdapter([
+      onceRow({ nextFireAt: 500, kind: 'remind', goal: 'add the rule' }),
+    ]);
+    const goalRunner = makeGoalRunner();
+    const s = new Scheduler({
+      scheduledActions: adapter,
+      goalRunner,
+      tickMs: 100,
+      now: () => 2000,
+    });
+    s.start();
+    await s.tick();
+    s.stop();
+    expect(goalRunner.reminders).toEqual(['add the rule']);
+    expect(goalRunner.calls).toEqual([]);
+    expect(adapter.rows[0].status).toBe('done');
+  });
+
+  it('a once remind that cannot be delivered flips to error', async () => {
+    const logs = captureLogs();
+    const adapter = makeAdapter([onceRow({ nextFireAt: 500, kind: 'remind' })]);
+    const goalRunner = makeGoalRunner(async () => {
+      throw new Error('no chat');
+    });
+    const s = new Scheduler({
+      scheduledActions: adapter,
+      goalRunner,
+      tickMs: 100,
+      now: () => 2000,
+    });
+    s.start();
+    await s.tick();
+    s.stop();
+    expect(adapter.rows[0].status).toBe('error');
+    logs.restore();
   });
 
   it('fires a due cron-row and advances nextFireAt; status stays active', async () => {

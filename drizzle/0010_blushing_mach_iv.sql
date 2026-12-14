@@ -1,0 +1,1 @@
+ALTER TABLE `scheduled_actions` ADD `kind` text DEFAULT 'act' NOT NULL;

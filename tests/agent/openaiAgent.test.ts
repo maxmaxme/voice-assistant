@@ -710,6 +710,7 @@ describe('OpenAiAgent', () => {
           createdAt: now,
           lastFiredAt: null,
           ownerUserId,
+          kind: 'remind',
         };
       },
     };
@@ -718,6 +719,7 @@ describe('OpenAiAgent', () => {
       fnCallResponse(
         'schedule_action',
         JSON.stringify({
+          kind: 'remind',
           goal: 'call mom',
           schedule_kind: 'once',
           schedule_expr: '2099-01-01 09:00',

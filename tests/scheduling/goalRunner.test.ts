@@ -190,4 +190,28 @@ describe('buildGoalRunner', () => {
       logs.restore();
     }
   });
+
+  it('remind sends the text verbatim to the author and never runs the agent', async () => {
+    const agent = passingAgent();
+    const { senderFor, sentByChat } = makeSenderFactory();
+    const runner = buildGoalRunner({ agent, identities: fakeIdentities({ 7: '555' }), senderFor });
+    await runner.remind('add the goodnight rule', 7);
+    expect(sentByChat['555']).toEqual(['add the goodnight rule']);
+    expect(agent.calls).toEqual([]);
+  });
+
+  it('remind throws when the author has no Telegram, so the row is marked error', async () => {
+    const logs = captureLogs();
+    try {
+      const { senderFor } = makeSenderFactory();
+      const runner = buildGoalRunner({
+        agent: passingAgent(),
+        identities: fakeIdentities({}),
+        senderFor,
+      });
+      await expect(runner.remind('x', 7)).rejects.toThrow(/no Telegram identity/);
+    } finally {
+      logs.restore();
+    }
+  });
 });

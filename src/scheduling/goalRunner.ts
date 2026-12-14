@@ -11,6 +11,10 @@ export interface GoalRunner {
    * normal-failure conditions; the scheduler treats a thrown error as
    * "advance and retry next tick" for cron, "mark error" for once. */
   fire(goal: string, ownerUserId: number): Promise<void>;
+  /** Deliver a `remind` action's text to its author verbatim — no agent run,
+   *  so the reminder can't be reinterpreted as an instruction. Throws when it
+   *  can't be delivered, so the scheduler marks the once-row `error`. */
+  remind(text: string, ownerUserId: number): Promise<void>;
 }
 
 export interface GoalRunnerOptions {
@@ -97,6 +101,15 @@ export function buildGoalRunner(opts: GoalRunnerOptions): GoalRunner {
         log.error({ goal, ownerUserId, err }, `goal "${truncate(goal)}" failed: ${msg}`);
         throw err;
       }
+    },
+
+    async remind(text: string, ownerUserId: number): Promise<void> {
+      const sender = senderForOwner(ownerUserId, text);
+      if (sender === null) {
+        throw new Error(`reminder owner ${ownerUserId} has no Telegram identity`);
+      }
+      await sender.send(text);
+      log.info({ text, ownerUserId }, `reminder "${truncate(text)}" delivered to author`);
     },
   };
 }
