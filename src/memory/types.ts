@@ -55,7 +55,12 @@ export interface ScheduledAction {
   /** The recipient: reminders fire to this user's Telegram. Non-nullable since
    *  migration v10 (legacy rows backfilled). */
   ownerUserId: number;
+  /** 'remind' = `goal` is the message itself, delivered verbatim; 'act' = an
+   *  instruction for the goal-mode agent. */
+  kind: ScheduledActionKind;
 }
+
+export type ScheduledActionKind = 'remind' | 'act';
 
 export interface NewScheduledAction {
   goal: string;
@@ -64,6 +69,8 @@ export interface NewScheduledAction {
   ownerUserId: number;
   /** The caller that scheduled it, if any (may differ from the owner). */
   createdByUserId?: number | null;
+  /** Defaults to 'act' (the pre-`kind` behaviour). */
+  kind?: ScheduledActionKind;
 }
 
 export interface ScheduledActionsAdapter {

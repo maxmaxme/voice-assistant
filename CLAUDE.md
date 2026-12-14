@@ -323,12 +323,17 @@ marker is written on save.
 
 ### Scheduled actions
 
-The agent has a single `schedule_action(goal, schedule_kind, schedule_expr)` tool. Two forms:
+The agent has a single `schedule_action(kind, goal, schedule_kind, schedule_expr)` tool. `kind` (column `scheduled_actions.kind`, default `act` for legacy rows) picks the fire-time path:
+
+- **`remind`**: `goal` is the final message text; the scheduler sends it verbatim to the owner's Telegram (`GoalRunner.remind`) with **no agent run**, so a reminder whose content sounds like a task ("remind me to add an HA rule") can't be executed instead of delivered. An undeliverable remind throws → once-row `error`.
+- **`act`**: `goal` is an instruction for the goal-mode agent (below).
+
+Two schedule forms:
 
 - **One-shot**: `schedule_kind: 'once'` + a wall-clock string in the server timezone (`"2026-04-27 09:00"`).
 - **Recurring**: `schedule_kind: 'cron'` + a POSIX 5-field cron string evaluated in the server timezone (`"0 8 * * *"`).
 
-At fire time the scheduler spawns a fresh `OpenAiAgent.respond()` in **goal mode** (no `ask` tool, fresh `Session`) with the goal as the user message.
+For `act` rows, at fire time the scheduler spawns a fresh `OpenAiAgent.respond()` in **goal mode** (no `ask` tool, fresh `Session`) with the goal as the user message.
 
 Persistence: SQLite table `scheduled_actions`. Cron rows reschedule themselves; once rows transition to `done` (or `error`).
 

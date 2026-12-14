@@ -69,6 +69,11 @@ export const scheduledActions = sqliteTable(
     // Who scheduled it, when that differs from the owner (the shared speaker
     // reminding a person) — lets the creator list/cancel what it just set.
     createdByUserId: integer('created_by_user_id'),
+    // 'remind' = `goal` is the final message text, sent as-is at fire time (no
+    // agent run); 'act' = `goal` is an instruction the goal-mode agent executes.
+    kind: text('kind', { enum: ['remind', 'act'] })
+      .notNull()
+      .default('act'),
   },
   (t) => [
     // Bare `status` (not `${t.status}`) so the generated DDL matches the prod

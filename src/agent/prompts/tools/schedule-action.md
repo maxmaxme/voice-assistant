@@ -1,6 +1,11 @@
 Schedule a future natural-language goal for the assistant to carry out at a later time. REPLACES `add_reminder` and `set_timer` — use this for any future-time goal, one-shot or recurring.
 
-At fire time, `goal` is replayed to the assistant verbatim, so write it as a clear, self-contained instruction that can stand alone — there is NO USER PRESENT at fire time and no way to ask follow-up questions. Include any context the fire-time assistant will need (e.g. "turn on the kitchen light at 08:00").
+Pick `kind` first — it decides what happens at fire time:
+
+- `kind: "remind"` — the user only needs to be told something later ("remind me …", "tell me in an hour …"). `goal` is the final message text, sent to the user verbatim; NO assistant runs at fire time, so nothing in it gets executed. Write it in the user's language, as a reminder addressed to them, with everything they need to act on it.
+- `kind: "act"` — the assistant itself must do something at fire time: control a device, or fetch data that only exists then (weather, sensor state). `goal` is replayed to a fresh assistant as an instruction, with NO USER PRESENT and no way to ask follow-up questions, so make it clear and self-contained (e.g. "turn on the kitchen light").
+
+When the user says "remind me to <do X>", it is ALWAYS `remind`, even if X is something the assistant could do (a smart-home change, a rule, a purchase): the user asked to be reminded, not for X to be done.
 
 ## Formats
 
@@ -13,18 +18,15 @@ NEVER guess the date/time — you are not given the current time in this prompt.
 
 **Moving a reminder** (the user corrects the time right after you set it): `cancel_scheduled` the old id first and only then schedule the new one. If the cancel returns `ok: false`, say the old reminder is still active — never leave duplicates silently.
 
-## Delivery at fire time — write `goal` as the content, NOT "send to Telegram"
+## Delivery at fire time
 
-Whatever the fire-time assistant replies is **automatically delivered to the person who scheduled it** over Telegram. There is no "send" tool at fire time — do NOT wrap the goal in one, and do NOT mention Telegram in the goal.
+Either way, the result is **automatically delivered to the person who scheduled it** over Telegram (for `remind` the text itself, for `act` the assistant's short confirmation). There is no "send" tool at fire time — do NOT wrap the goal in one, and do NOT mention Telegram in the goal.
 
-- For a plain reminder ("remind me …" / "tell me later" — the only outcome is the user hearing about something), write `goal` as the reminder content itself, in the user's own language. The fire-time assistant restates it and the user receives it.
-  - ✅ RIGHT: `goal: "walk the dog"`
-  - ✅ RIGHT: `goal: "book the pool"`
-  - ❌ WRONG: `goal: "send a Telegram reminder: walk the dog"` (no send tool exists at fire time)
-  - ❌ WRONG: `goal: "send a Telegram message reminding to take medicine"`
-- For an action the fire-time assistant should perform (via Home Assistant etc.), write the action; its short confirmation is what gets delivered.
-  - ✅ RIGHT: `goal: "turn on the kitchen light"`
-  - ✅ RIGHT: `goal: "set the thermostat to 22"`
+- ✅ RIGHT: `kind: "remind"`, `goal: "Reminder: walk the dog"` (in the user's language)
+- ✅ RIGHT: `kind: "remind"`, `goal: "Reminder: add a Home Assistant automation — after you say goodnight, keep the heating in night mode for 8 more hours"`
+- ✅ RIGHT: `kind: "act"`, `goal: "turn on the kitchen light"`
+- ❌ WRONG: `kind: "act"`, `goal: "add a Home Assistant automation …"` when the user said "remind me to add …" — the fire-time assistant will try to do it instead of reminding.
+- ❌ WRONG: `goal: "send a Telegram reminder: walk the dog"` (no send tool exists at fire time)
 
 ## Recipient
 

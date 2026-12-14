@@ -21,6 +21,18 @@ describe('SqliteScheduledActions', () => {
     expect(s.listActiveForOwner(1)).toEqual([]);
   });
 
+  it('stores kind, defaulting to act', () => {
+    const remind = add({
+      goal: 'r',
+      schedule: { kind: 'once', at: 1000 },
+      nextFireAt: 1000,
+      kind: 'remind',
+    });
+    const legacy = add({ goal: 'a', schedule: { kind: 'once', at: 1000 }, nextFireAt: 1000 });
+    expect(s.get(remind.id)?.kind).toBe('remind');
+    expect(s.get(legacy.id)?.kind).toBe('act');
+  });
+
   it('round-trips a once schedule', () => {
     const out = add({
       goal: 'do thing',

@@ -30,6 +30,7 @@ function memScheduled(): ScheduledActionsAdapter {
         lastFiredAt: null,
         createdAt: Date.now(),
         ownerUserId: input.ownerUserId,
+        kind: input.kind ?? 'act',
       };
       items.push(r);
       return r;
@@ -98,11 +99,11 @@ const ctx = (): ScheduledActionToolContext => ({
 });
 
 describe('scheduledActionTools — surface', () => {
-  it('schedule_action schema requires goal/schedule_kind/schedule_expr and is strict', () => {
+  it('schedule_action schema requires kind/goal/schedule_kind/schedule_expr and is strict', () => {
     const tools = buildScheduledActionTools();
     const schedule = tools.find((t) => t.name === 'schedule_action')!;
     expect(schedule.parameters).toMatchObject({
-      required: expect.arrayContaining(['goal', 'schedule_kind', 'schedule_expr']),
+      required: expect.arrayContaining(['kind', 'goal', 'schedule_kind', 'schedule_expr']),
       additionalProperties: false,
     });
   });
@@ -126,7 +127,7 @@ describe('scheduledActionTools — ownership / delivery preconditions', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
         { ownerUserId: null, identities: fakeIdentities({ 1: '555' }) },
       ),
     ).toThrow(/no recipient|no current user/i);
@@ -138,7 +139,7 @@ describe('scheduledActionTools — ownership / delivery preconditions', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
         { ownerUserId: 2, identities: fakeIdentities({ 1: '555' }) }, // user 2 has none
       ),
     ).toThrow(/Telegram/i);
@@ -149,7 +150,7 @@ describe('scheduledActionTools — ownership / delivery preconditions', () => {
     const out = executeScheduledActionTool(
       a,
       'schedule_action',
-      { goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
+      { kind: 'remind', goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
       ctx(),
     ) as ScheduleActionResult;
     expect(a.get(out.id)?.ownerUserId).toBe(1);
@@ -160,7 +161,13 @@ describe('scheduledActionTools — ownership / delivery preconditions', () => {
     const out = executeScheduledActionTool(
       a,
       'schedule_action',
-      { goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00', recipient: 2 },
+      {
+        kind: 'remind',
+        goal: 'x',
+        schedule_kind: 'once',
+        schedule_expr: '2099-06-15 09:00',
+        recipient: 2,
+      },
       { ownerUserId: 1, identities: fakeIdentities({ 1: '555', 2: '999' }) },
     ) as ScheduleActionResult;
     expect(a.get(out.id)?.ownerUserId).toBe(2);
@@ -172,7 +179,13 @@ describe('scheduledActionTools — ownership / delivery preconditions', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00', recipient: 3 },
+        {
+          kind: 'remind',
+          goal: 'x',
+          schedule_kind: 'once',
+          schedule_expr: '2099-06-15 09:00',
+          recipient: 3,
+        },
         { ownerUserId: 1, identities: fakeIdentities({ 1: '555' }) },
       ),
     ).toThrow(/Telegram/i);
@@ -272,6 +285,7 @@ describe('scheduledActionTools — schedule_action once', () => {
       a,
       'schedule_action',
       {
+        kind: 'act',
         goal: 'Turn on the kitchen light',
         schedule_kind: 'once',
         schedule_expr: '2099-06-15 09:00',
@@ -283,6 +297,7 @@ describe('scheduledActionTools — schedule_action once', () => {
     expect(out.schedule_kind).toBe('once');
     expect(out.schedule_expr).toBe(toLocalIso(Date.UTC(2099, 5, 15, 7, 0, 0)));
     expect(out.goal).toBe('Turn on the kitchen light');
+    expect(out.kind).toBe('act');
     expect(out.id).toBe(1);
     expect(out.next_fire_at_local).toContain('2099-06-15');
   });
@@ -294,7 +309,7 @@ describe('scheduledActionTools — schedule_action once', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'once', schedule_expr: '2020-01-01 00:00' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'once', schedule_expr: '2020-01-01 00:00' },
         ctx(),
       ),
     ).toThrow(/past/i);
@@ -307,7 +322,7 @@ describe('scheduledActionTools — schedule_action once', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'once', schedule_expr: '2020-01-01 00:00' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'once', schedule_expr: '2020-01-01 00:00' },
         ctx(),
       ),
     ).toThrow(/now: \d{4}-\d{2}-\d{2}/);
@@ -319,7 +334,7 @@ describe('scheduledActionTools — schedule_action once', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'once', schedule_expr: 'tomorrow morning' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'once', schedule_expr: 'tomorrow morning' },
         ctx(),
       ),
     ).toThrow(/tomorrow morning/);
@@ -331,7 +346,7 @@ describe('scheduledActionTools — schedule_action once', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: '   ', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
+        { kind: 'remind', goal: '   ', schedule_kind: 'once', schedule_expr: '2099-06-15 09:00' },
         ctx(),
       ),
     ).toThrow(/goal/);
@@ -354,7 +369,7 @@ describe('scheduledActionTools — schedule_action cron', () => {
     const out = executeScheduledActionTool(
       a,
       'schedule_action',
-      { goal: 'morning light', schedule_kind: 'cron', schedule_expr: '0 8 * * *' },
+      { kind: 'remind', goal: 'morning light', schedule_kind: 'cron', schedule_expr: '0 8 * * *' },
       ctx(),
     ) as ScheduleActionResult;
     expect(out.schedule_kind).toBe('cron');
@@ -370,7 +385,7 @@ describe('scheduledActionTools — schedule_action cron', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'cron', schedule_expr: 'not a cron' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'cron', schedule_expr: 'not a cron' },
         ctx(),
       ),
     ).toThrow(/cron|not a cron/i);
@@ -383,7 +398,7 @@ describe('scheduledActionTools — schedule_action cron', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'cron', schedule_expr: 'not a cron' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'cron', schedule_expr: 'not a cron' },
         ctx(),
       );
     } catch (e) {
@@ -403,7 +418,7 @@ describe('scheduledActionTools — unknown schedule_kind', () => {
       executeScheduledActionTool(
         a,
         'schedule_action',
-        { goal: 'x', schedule_kind: 'monthly', schedule_expr: '0 8 1 * *' },
+        { kind: 'remind', goal: 'x', schedule_kind: 'monthly', schedule_expr: '0 8 1 * *' },
         ctx(),
       ),
     ).toThrow(/schedule_kind/);

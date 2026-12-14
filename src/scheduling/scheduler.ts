@@ -105,9 +105,10 @@ export class Scheduler {
             scheduleKind: row.schedule.kind,
             scheduledFor: row.nextFireAt,
             lateBy: now - row.nextFireAt,
+            kind: row.kind,
             goal: row.goal,
           },
-          `firing action ${row.id} (${row.schedule.kind})`,
+          `firing action ${row.id} (${row.kind}, ${row.schedule.kind})`,
         );
       } catch (err) {
         assertError(err);
@@ -136,7 +137,9 @@ export class Scheduler {
       // had failed within the budget.
       const fireSettled = (async (): Promise<void> => {
         try {
-          await this.goalRunner.fire(row.goal, row.ownerUserId);
+          await (row.kind === 'remind'
+            ? this.goalRunner.remind(row.goal, row.ownerUserId)
+            : this.goalRunner.fire(row.goal, row.ownerUserId));
         } catch (err) {
           assertError(err);
           log.error({ actionId: row.id, err }, `action ${row.id} fire failed: ${err.message}`);

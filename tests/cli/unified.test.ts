@@ -55,7 +55,7 @@ function makeDeps(): CommonDeps {
     mcp: {} as unknown as HttpMcpClient,
     memory: makeMemoryStore(),
     senderFor: () => ({ send: async () => {} }) as TelegramSender,
-    goalRunner: { fire: vi.fn(async () => {}) } satisfies GoalRunner,
+    goalRunner: { fire: vi.fn(async () => {}), remind: vi.fn(async () => {}) } satisfies GoalRunner,
     haEnabled: true,
     openai: {
       apiKey: 'sk-test',

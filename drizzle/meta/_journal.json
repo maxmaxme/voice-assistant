@@ -71,6 +71,13 @@
       "when": 1792786554719,
       "tag": "0009_living_sphinx",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797264691269,
+      "tag": "0010_blushing_mach_iv",
+      "breakpoints": true
     }
   ]
 }
