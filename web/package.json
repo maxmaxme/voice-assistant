@@ -31,5 +31,8 @@
     "nuxt": "^4.4.8",
     "typescript": "^6.0.3",
     "vue-tsc": "^3.4.0"
+  },
+  "overrides": {
+    "tar": "^8.1.8"
   }
 }
